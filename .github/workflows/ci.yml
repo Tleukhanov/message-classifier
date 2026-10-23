@@ -17,6 +17,6 @@ jobs:
       - name: Install dependencies
         run: pip install -r backend/requirements.txt
       - name: Lint
-        run: ruff check backend/
+        run: cd backend && ruff check .
       - name: Test
         run: cd backend && python -m pytest -q
