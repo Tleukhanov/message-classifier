@@ -1,7 +1,8 @@
 """Инференс: загрузка модели и предсказание."""
 
-import joblib
 import os
+
+import joblib
 
 from app.config import settings
 
