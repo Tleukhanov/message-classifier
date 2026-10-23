@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>message-classifier</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <h1>message-classifier</h1>
+    <p class="subtitle">Классификация текстовых сообщений</p>
+
+    <textarea id="text" placeholder="Введите текст сообщения..."></textarea>
+    <button id="predict">Классифицировать</button>
+
+    <div id="result" class="result hidden">
+      <p>Класс: <span id="label"></span></p>
+      <p>Уверенность: <span id="confidence"></span></p>
+    </div>
+
+    <p class="disclaimer">
+      Результат — статистический сигнал, не окончательное решение.
+    </p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
