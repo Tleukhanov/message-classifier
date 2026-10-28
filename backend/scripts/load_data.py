@@ -19,7 +19,7 @@ def load_data():
     inserted = 0
     with open(CSV_PATH, mode="r", encoding="latin-1") as file:
         reader = csv.reader(file)
-        header = next(reader, None)
+        next(reader, None)
 
         for row in reader:
             if len(row) >= 2:
