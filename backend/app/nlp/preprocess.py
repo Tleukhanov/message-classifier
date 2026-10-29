@@ -17,4 +17,23 @@ def tokenize(text: str) -> list[str]:
     return clean_text(text).split()
 
 
-# TODO: добавить стемминг/лемматизацию (nltk, pymorphy2)
+# Задача B1 (NLP): дописать ниже.
+# 1. remove_stopwords(tokens) -> list[str]  — убрать стоп-слова (nltk stopwords, english)
+# 2. stem(tokens) -> list[str]              — стемминг (nltk PorterStemmer)
+# 3. preprocess_pipeline(text) -> list[str] — tokenize → remove_stopwords → stem
+# Установка: pip install nltk (и добавить в backend/requirements.txt)
+
+
+def remove_stopwords(tokens: list[str]) -> list[str]:
+    # TODO (B1): реализовать
+    raise NotImplementedError("B1: remove_stopwords")
+
+
+def stem(tokens: list[str]) -> list[str]:
+    # TODO (B1): реализовать
+    raise NotImplementedError("B1: stem")
+
+
+def preprocess_pipeline(text: str) -> list[str]:
+    # TODO (B1): собрать цепочку из функций выше
+    raise NotImplementedError("B1: preprocess_pipeline")
