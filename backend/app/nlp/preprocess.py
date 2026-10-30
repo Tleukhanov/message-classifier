@@ -2,6 +2,8 @@
 
 import re
 import string
+from nltk.corpus import stopwords
+from nltk.stem import PorterStemmer
 
 
 def clean_text(text: str) -> str:
@@ -17,23 +19,20 @@ def tokenize(text: str) -> list[str]:
     return clean_text(text).split()
 
 
-# Задача B1 (NLP): дописать ниже.
-# 1. remove_stopwords(tokens) -> list[str]  — убрать стоп-слова (nltk stopwords, english)
-# 2. stem(tokens) -> list[str]              — стемминг (nltk PorterStemmer)
-# 3. preprocess_pipeline(text) -> list[str] — tokenize → remove_stopwords → stem
-# Установка: pip install nltk (и добавить в backend/requirements.txt)
-
-
 def remove_stopwords(tokens: list[str]) -> list[str]:
-    # TODO (B1): реализовать
-    raise NotImplementedError("B1: remove_stopwords")
+    """Удалить стоп-слова (nltk stopwords, english)"""
+    stop_words = set(stopwords.words('english'))
+    return [token for token in tokens if token not in stop_words]
 
 
 def stem(tokens: list[str]) -> list[str]:
-    # TODO (B1): реализовать
-    raise NotImplementedError("B1: stem")
+    """Стеминг (nltk PorterStemmer)"""
+    stemmer = PorterStemmer()
+    return [stemmer.stem(token) for token in tokens]
 
 
 def preprocess_pipeline(text: str) -> list[str]:
-    # TODO (B1): собрать цепочку из функций выше
-    raise NotImplementedError("B1: preprocess_pipeline")
+    """Собрать цепочку: tokenize -> remove_stopwords -> stem"""
+    tokens = tokenize(text)
+    tokens_no_sw = remove_stopwords(tokens)
+    return stem(tokens_no_sw)
