@@ -1,54 +1,33 @@
-import numpy as np
-from scipy.sparse import hstack
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score
 from sklearn.model_selection import train_test_split
 
 
-def extract_manual_features(texts: list[str]) -> list[dict]:
-  """Мәтіннен қолмен фичаларды бөліп алу:
-
-  - ұзындығы (length)
-  - бас әріптер саны (uppercase_count)
-  - леп белгілерінің саны (exclamation_count)
-  """
-  features_list = []
-  for text in texts:
-    length = len(text)
-    uppercase_count = sum(1 for c in text if c.isupper())
-    exclamation_count = text.count("!")
-
-    features_list.append({
-        "length": length,
-        "uppercase_count": uppercase_count,
-        "exclamation_count": exclamation_count,
-    })
-
-  return features_list
-
-
-def evaluate_with_manual_features(texts, labels, X_vectorized):
-  """Қолмен жасалған фичаларды векторлық матрицамен қосып,
-
-  модельдің accuracy көрсеткішін есептеу.
-  """
-  manual_feats = extract_manual_features(texts)
-  X_manual = np.array([
-      [f["length"], f["uppercase_count"], f["exclamation_count"]]
-      for f in manual_feats
-  ])
-
-  # Мәтін векторлары мен қолмен жасалған фичаларды біріктіру
-  X_combined = hstack([X_vectorized, X_manual])
+def vectorize_and_evaluate(texts, labels):
+  count_vectorizer = CountVectorizer()
+  X_count = count_vectorizer.fit_transform(texts)
 
   X_train, X_test, y_train, y_test = train_test_split(
-      X_combined, labels, test_size=0.2, random_state=42
+      X_count, labels, test_size=0.2, random_state=42
   )
+  model_count = LogisticRegression()
+  model_count.fit(X_train, y_train)
+  preds_count = model_count.predict(X_test)
+  acc_count = accuracy_score(y_test, preds_count)
 
-  model = LogisticRegression()
-  model.fit(X_train, y_train)
-  preds = model.predict(X_test)
-  acc = accuracy_score(y_test, preds)
+  tfidf_vectorizer = TfidfVectorizer()
+  X_tfidf = tfidf_vectorizer.fit_transform(texts)
 
-  print(f"Accuracy with Feature Engineering: {acc:.4f}")
-  return acc
+  X_train_tf, X_test_tf, y_train_tf, y_test_tf = train_test_split(
+      X_tfidf, labels, test_size=0.2, random_state=42
+  )
+  model_tfidf = LogisticRegression()
+  model_tfidf.fit(X_train_tf, y_train_tf)
+  preds_tfidf = model_tfidf.predict(X_test_tf)
+  acc_tfidf = accuracy_score(y_test_tf, preds_tfidf)
+
+  print(f"CountVectorizer Accuracy: {acc_count:.4f}")
+  print(f"TF-IDF Accuracy: {acc_tfidf:.4f}")
+
+  return {"count_vectorizer": acc_count, "tfidf_vectorizer": acc_tfidf}
