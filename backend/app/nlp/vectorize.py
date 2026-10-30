@@ -43,4 +43,4 @@ def evaluate_vectorization(texts, labels):
   print(f"CountVectorizer Accuracy: {acc_count:.4f}")
   print(f"TF-IDF Accuracy: {acc_tfidf:.4f}")
 
-  return {"count_vectorizer": acc_count, "tfidf_vectorizer": acc_tfidf}ы
+  return {"count_vectorizer": acc_count, "tfidf_vectorizer": acc_tfidf}
