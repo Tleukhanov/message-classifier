@@ -1,13 +1,3 @@
-"""Оценка модели: метрики, confusion matrix, кривые переобучения.
-
-Задача C2 (ML): реализовать evaluate() ниже.
-Задача C3 (ML): реализовать learning_curve_plot() — train vs test при разных C.
-Задача C4 (ML): записать metadata.json в backend/data/models/.
-Графики сохранять в reports/ (папка создаётся при первом запуске).
-"""
-
-"""Оценка модели: метрики, confusion matrix, кривые переобучения."""
-
 """Оценка модели: метрики, confusion matrix, кривые переобучения."""
 
 import json
@@ -129,6 +119,6 @@ def save_metadata(metrics: dict, path: str = "backend/data/models/metadata.json"
         json.dump(metadata, f, indent=4)
     print(f"Метаданные успешно сохранены в {path}")
 
- 
+
 if __name__ == "__main__":
-    print("Модуль оценки готов к использованию.") 
+    print("Модуль оценки готов к использованию.")
