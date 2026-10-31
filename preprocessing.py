@@ -8,38 +8,31 @@ from nltk.stem import PorterStemmer
 
 # Стоп-сөздерді тексеріп, жоқ болса автоматты түрде жүктеу
 try:
-    stopwords.words('english')
+    STOP_WORDS = set(stopwords.words("english"))
 except LookupError:
-    nltk.download('stopwords')
+    nltk.download("stopwords")
+    STOP_WORDS = set(stopwords.words("english"))
+
+stemmer = PorterStemmer()
 
 
-def clean_text(text: str) -> str:
-    """Нижний регистр, удаление пунктуации и лишних пробелов."""
-    text = text.lower().strip()
+def preprocess_text(text: str) -> str:
+    """Мәтінді өңдеу: кіші әріпке айналдыру, тыныс белгілерін алу, стоп-сөздерді тастау және стемминг."""
+    if not isinstance(text, str):
+        text = str(text)
+
+    # 1. Кіші әріпке ауыстыру
+    text = text.lower()
+
+    # 2. Арнайы символдар мен тыныс белгілерін алып тастау
     text = text.translate(str.maketrans("", "", string.punctuation))
-    text = re.sub(r"\s+", " ", text)
-    return text
 
+    # 3. Токенизация (сөздерге бөлу)
+    tokens = text.split()
 
-def tokenize(text: str) -> list[str]:
-    """Разбиение текста на токены."""
-    return clean_text(text).split()
+    # 4. Стоп-сөздерді алып тастау және стемминг жасау
+    processed_tokens = [
+        stemmer.stem(token) for token in tokens if token not in STOP_WORDS
+    ]
 
-
-def remove_stopwords(tokens: list[str]) -> list[str]:
-    """Убрать стоп-слова (nltk stopwords, english)."""
-    stop_words = set(stopwords.words('english'))
-    return [token for token in tokens if token not in stop_words]
-
-
-def stem(tokens: list[str]) -> list[str]:
-    """Стемминг (nltk PorterStemmer)."""
-    stemmer = PorterStemmer()
-    return [stemmer.stem(token) for token in tokens]
-
-
-def preprocess_pipeline(text: str) -> list[str]:
-    """Tokenize -> remove_stopwords -> stem"""
-    tokens = tokenize(text)
-    filtered = remove_stopwords(tokens)
-    return stem(filtered)
+    return " ".join(processed_tokens)
