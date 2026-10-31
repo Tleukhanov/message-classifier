@@ -1,33 +1,10 @@
-from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score
-from sklearn.model_selection import train_test_split
+"""Извлечение ручных признаков (feature engineering) для текста."""
 
-
-def vectorize_and_evaluate(texts, labels):
-  count_vectorizer = CountVectorizer()
-  X_count = count_vectorizer.fit_transform(texts)
-
-  X_train, X_test, y_train, y_test = train_test_split(
-      X_count, labels, test_size=0.2, random_state=42
-  )
-  model_count = LogisticRegression()
-  model_count.fit(X_train, y_train)
-  preds_count = model_count.predict(X_test)
-  acc_count = accuracy_score(y_test, preds_count)
-
-  tfidf_vectorizer = TfidfVectorizer()
-  X_tfidf = tfidf_vectorizer.fit_transform(texts)
-
-  X_train_tf, X_test_tf, y_train_tf, y_test_tf = train_test_split(
-      X_tfidf, labels, test_size=0.2, random_state=42
-  )
-  model_tfidf = LogisticRegression()
-  model_tfidf.fit(X_train_tf, y_train_tf)
-  preds_tfidf = model_tfidf.predict(X_test_tf)
-  acc_tfidf = accuracy_score(y_test_tf, preds_tfidf)
-
-  print(f"CountVectorizer Accuracy: {acc_count:.4f}")
-  print(f"TF-IDF Accuracy: {acc_tfidf:.4f}")
-
-  return {"count_vectorizer": acc_count, "tfidf_vectorizer": acc_tfidf}
+def extract_features(text: str) -> dict:
+    """Мәтіннен қолдан признактер шығару: ұзындығы, бас әріптер және леп белгілері."""
+    text_str = str(text)
+    return {
+        "length": len(text_str),
+        "upper_case_count": sum(1 for c in text_str if c.isupper()),
+        "exclamation_count": text_str.count("!"),
+    }
