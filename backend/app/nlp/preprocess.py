@@ -17,23 +17,42 @@ def tokenize(text: str) -> list[str]:
     return clean_text(text).split()
 
 
-# Задача B1 (NLP): дописать ниже.
-# 1. remove_stopwords(tokens) -> list[str]  — убрать стоп-слова (nltk stopwords, english)
-# 2. stem(tokens) -> list[str]              — стемминг (nltk PorterStemmer)
-# 3. preprocess_pipeline(text) -> list[str] — tokenize → remove_stopwords → stem
-# Установка: pip install nltk (и добавить в backend/requirements.txt)
+_STOPWORDS: set[str] | None = None
+_STEMMER = None
+
+
+def _get_stopwords() -> set[str]:
+    """Загрузить английские стоп-слова nltk (скачиваются при первом вызове)."""
+    global _STOPWORDS
+    if _STOPWORDS is None:
+        import nltk
+        from nltk.corpus import stopwords
+
+        try:
+            words = stopwords.words("english")
+        except LookupError:
+            nltk.download("stopwords", quiet=True)
+            words = stopwords.words("english")
+        _STOPWORDS = set(words)
+    return _STOPWORDS
 
 
 def remove_stopwords(tokens: list[str]) -> list[str]:
-    # TODO (B1): реализовать
-    raise NotImplementedError("B1: remove_stopwords")
+    """Убрать стоп-слова (nltk stopwords, english)."""
+    stop = _get_stopwords()
+    return [t for t in tokens if t.lower() not in stop]
 
 
 def stem(tokens: list[str]) -> list[str]:
-    # TODO (B1): реализовать
-    raise NotImplementedError("B1: stem")
+    """Стемминг через nltk PorterStemmer."""
+    global _STEMMER
+    if _STEMMER is None:
+        from nltk.stem import PorterStemmer
+
+        _STEMMER = PorterStemmer()
+    return [_STEMMER.stem(t) for t in tokens]
 
 
 def preprocess_pipeline(text: str) -> list[str]:
-    # TODO (B1): собрать цепочку из функций выше
-    raise NotImplementedError("B1: preprocess_pipeline")
+    """tokenize → remove_stopwords → stem."""
+    return stem(remove_stopwords(tokenize(text)))
