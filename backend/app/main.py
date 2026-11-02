@@ -49,6 +49,8 @@ def healthz():
         "metrics": {
             "accuracy": metadata.get("accuracy"),
             "f1_macro": metadata.get("f1_macro"),
+            "train_size": metadata.get("train_size"),
+            "test_size": metadata.get("test_size"),
         },
         "dataset": metadata.get("dataset"),
     }

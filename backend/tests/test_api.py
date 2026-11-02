@@ -17,6 +17,8 @@ def test_healthz_reports_model_and_metrics():
     assert data["model_loaded"] is True
     assert 0.0 <= data["metrics"]["accuracy"] <= 1.0
     assert 0.0 <= data["metrics"]["f1_macro"] <= 1.0
+    assert data["metrics"]["train_size"] > 0
+    assert data["metrics"]["test_size"] > 0
 
 
 def test_root_serves_frontend():
