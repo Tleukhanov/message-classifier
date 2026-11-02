@@ -12,9 +12,11 @@
     <p class="subtitle">Классификация текстовых сообщений</p>
 
     <textarea id="text" placeholder="Введите текст сообщения..."></textarea>
-    <button id="predict">Классифицировать</button>
+    <button id="predict" type="button">Классифицировать</button>
 
-    <div id="result" class="result hidden">
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <div id="result" class="result hidden" aria-live="polite">
       <p>Класс: <span id="label"></span></p>
       <p>Уверенность: <span id="confidence"></span></p>
     </div>
