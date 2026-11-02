@@ -1,3 +1,5 @@
+[Қазақша нұсқасы](README.kz.md)
+
 # message-classifier
 
 Классификатор текстовых сообщений: SQL-очистка → NLP (TF-IDF) → ML (LogReg/Naive Bayes).
@@ -53,17 +55,11 @@ backend/
 - TF-IDF, Logistic Regression, Naive Bayes
 - pytest, ruff, mypy
 
+## Датасет
+
+Используется SMS Spam Collection (`spam.csv`): SMS-сообщения на английском языке.
+Два класса: `ham` (обычное сообщение) и `spam`.
+
 ## Лицензия
 
 MIT
-
-
-# Описание датасета
-
-- **Источник:** [Kaggle - SMS Spam Collection Dataset](https://www.kaggle.com/datasets/uciml/sms-spam-collection-dataset)
-- **Файл:** `backend/data/raw/spam.csv`
-- **Количество строк:** 5,572
-- **Колонки:**
-  - `v1` (label) — класс сообщения (`ham` — обычное сообщение, `spam` — спам)
-  - `v2` (text) — текст SMS-сообщения
-  - `Unnamed: 2`, `Unnamed: 3`, `Unnamed: 4` — пустые колонки (будут удалены при очистке)
