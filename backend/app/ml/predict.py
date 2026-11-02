@@ -8,7 +8,9 @@ from app.config import settings
 
 
 def load_model():
-    model_path = os.path.join(settings.model_dir, f"model_{settings.model_version}.joblib")
+    model_path = os.path.join(
+        settings.model_dir, f"model_{settings.model_version}.joblib"
+    )
     if not os.path.exists(model_path):
         return None
     return joblib.load(model_path)

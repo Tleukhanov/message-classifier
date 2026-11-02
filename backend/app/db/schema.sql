@@ -16,5 +16,11 @@ CREATE TABLE IF NOT EXISTS predictions (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS raw_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    label TEXT,
+    text TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_messages_label ON messages(label);
 CREATE INDEX IF NOT EXISTS idx_predictions_label ON predictions(predicted_label);
