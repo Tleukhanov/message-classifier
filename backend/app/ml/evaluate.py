@@ -1,11 +1,17 @@
 """Оценка модели: метрики, confusion matrix, кривые переобучения."""
 
-import json
-import os
+from __future__ import annotations
 
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
+import sklearn
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -16,14 +22,19 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 
+#: This file lives at ``backend/app/ml/evaluate.py``.
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+REPO_ROOT = BACKEND_DIR.parent
+DATA_PATH = BACKEND_DIR / "data/raw/spam.csv"
+DEFAULT_METADATA_PATH = BACKEND_DIR / "data/models/metadata.json"
+
 
 def load_dataset():
     """Общая функция загрузки и разделения датасета без дублирования."""
-    data_path = "backend/data/raw/spam.csv"
-    if not os.path.exists(data_path):
+    if not DATA_PATH.is_file():
         return None, None, None, None
 
-    df = pd.read_csv(data_path, encoding="latin-1")
+    df = pd.read_csv(DATA_PATH, encoding="latin-1")
     if "v1" in df.columns and "v2" in df.columns:
         df = df[["v1", "v2"]]
         df.columns = ["label", "text"]
@@ -32,9 +43,10 @@ def load_dataset():
         df.columns = ["label", "text"]
 
     df["label"] = df["label"].map({"ham": 0, "spam": 1})
+    df = df.dropna(subset=["label", "text"])
 
     return train_test_split(
-        df["text"], df["label"], test_size=0.2, random_state=42, stratify=df["label"]
+        df["text"], df["label"].astype(int), test_size=0.2, random_state=42, stratify=df["label"]
     )
 
 
@@ -54,8 +66,9 @@ def evaluate(model, X_test, y_test):
     plt.xlabel("Predicted")
     plt.ylabel("Actual")
 
-    os.makedirs("reports", exist_ok=True)
-    plt.savefig("reports/confusion_matrix.png")
+    reports_dir = REPO_ROOT / "reports"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    plt.savefig(reports_dir / "confusion_matrix.png")
     plt.close()
 
     return {"accuracy": float(acc), "f1_macro": float(f1)}
@@ -97,27 +110,29 @@ def learning_curve_plot(C_values: list[float]):
     plt.legend()
     plt.grid(True)
 
-    os.makedirs("reports", exist_ok=True)
-    plt.savefig("reports/regularization.png")
+    reports_dir = REPO_ROOT / "reports"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    plt.savefig(reports_dir / "regularization.png")
     plt.close()
     print("График регуляризации сохранен в reports/regularization.png")
 
 
-def save_metadata(metrics: dict, path: str = "backend/data/models/metadata.json"):
+def save_metadata(metrics: dict, path: str | Path | None = None):
     """Записать метрики и параметры модели в JSON."""
+    target = Path(path) if path is not None else DEFAULT_METADATA_PATH
     metadata = {
         "model_version": "v1",
         "dataset": "SMS Spam Collection",
         "accuracy": metrics.get("accuracy"),
         "f1_macro": metrics.get("f1_macro"),
-        "train_size": metrics.get("train_size", 4000),
-        "test_size": metrics.get("test_size", 1000),
+        "train_size": metrics.get("train_size"),
+        "test_size": metrics.get("test_size"),
+        "sklearn_version": sklearn.__version__,
     }
 
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(metadata, f, indent=4)
-    print(f"Метаданные успешно сохранены в {path}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(metadata, indent=4) + "\n", encoding="utf-8")
+    print(f"Метаданные сохранены: {target}")
 
 
 if __name__ == "__main__":

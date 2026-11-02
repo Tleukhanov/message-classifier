@@ -1,13 +1,13 @@
 """Обучение модели: LogisticRegression на TF-IDF.
 
-Задача C1 (ML): реализовать train() по шагам ниже.
-Данные: backend/data/raw/spam.csv (колонки v1 = метка ham/spam, v2 = текст).
-Метки ham/spam остаются как есть (английские), в интерфейсе переводятся отдельно.
+Данные: ``backend/data/raw/spam.csv`` (колонки v1 = метка ham/spam, v2 = текст).
+Модель сохраняется в ``backend/data/models/model_v1.joblib``; метрики — в
+``backend/data/models/metadata.json``.
 """
 
-"""Обучение модели: LogisticRegression на TF-IDF."""
+from __future__ import annotations
 
-import os
+from pathlib import Path
 
 import joblib
 import pandas as pd
@@ -18,12 +18,17 @@ from sklearn.pipeline import Pipeline
 
 from app.ml.evaluate import evaluate, save_metadata
 
+#: This file lives at ``backend/app/ml/train.py``.
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DATA_PATH = BACKEND_DIR / "data/raw/spam.csv"
+MODEL_PATH = BACKEND_DIR / "data/models/model_v1.joblib"
+METADATA_PATH = BACKEND_DIR / "data/models/metadata.json"
+
 
 def train():
-    """Обучить модель и сохранить её в backend/data/models/model_v1.joblib."""
+    """Обучить модель, сохранить joblib и метрики; вернуть model/X_test/y_test."""
 
-    data_path = "backend/data/raw/spam.csv"
-    df = pd.read_csv(data_path, encoding="latin-1")
+    df = pd.read_csv(DATA_PATH, encoding="latin-1")
 
     if "v1" in df.columns and "v2" in df.columns:
         df = df[["v1", "v2"]]
@@ -33,9 +38,10 @@ def train():
         df.columns = ["label", "text"]
 
     df["label"] = df["label"].map({"ham": 0, "spam": 1})
+    df = df.dropna(subset=["label", "text"])
 
     X = df["text"]
-    y = df["label"]
+    y = df["label"].astype(int)
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42, stratify=y
@@ -53,14 +59,14 @@ def train():
 
     model.fit(X_train, y_train)
 
-    os.makedirs("backend/data/models", exist_ok=True)
-    joblib.dump(model, "backend/data/models/model_v1.joblib")
-    print("Модель успешно обучена и сохранена!")
+    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, MODEL_PATH)
+    print(f"Модель обучена и сохранена: {MODEL_PATH}")
 
     metrics = evaluate(model, X_test, y_test)
     metrics["train_size"] = len(X_train)
     metrics["test_size"] = len(X_test)
-    save_metadata(metrics)
+    save_metadata(metrics, path=METADATA_PATH)
 
     return model, X_test, y_test
 
