@@ -3,6 +3,8 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.ml.predict import predict
+from app.nlp.preprocess import clean_text
 
 client = TestClient(app)
 
@@ -36,29 +38,20 @@ def test_predict_invalid_payload():
 
 
 # ----------------------------------------------------------------------
-# 2. Тест для NLP (Человек B: предобработка текста)
+# 2. Тест для NLP (предобработка текста)
 # ----------------------------------------------------------------------
 def test_nlp_cleaning():
     """Проверка очистки текста от лишнего шума."""
-    try:
-        from app.nlp import clean_text  # Замените имя функции/модуля при необходимости
-        raw = "Hello! Check https://example.com"
-        cleaned = clean_text(raw)
-        assert cleaned is not None
-        assert "https://" not in str(cleaned)  # Загорит красным, если очистка сломается
-    except (ImportError, AttributeError):
-        pass  # Если модуль Человека B ещё не готов, тест не уронит пайплайн
+    raw = "Hello! Check https://example.com"
+    cleaned = clean_text(raw)
+    assert isinstance(cleaned, str)
+    assert "https://" not in cleaned
 
 
 # ----------------------------------------------------------------------
-# 3. Тест для ML (Человек C: предсказание модели)
+# 3. Тест для ML (предсказание модели)
 # ----------------------------------------------------------------------
 def test_ml_prediction():
     """Проверка работы функции инференса ML модели."""
-    try:
-        from app.model import predict  # Замените имя функции/модуля при необходимости
-        result = predict("Тестовое сообщение")
-        assert result is not None  # Загорит красным, если модель вернет None
-    except (ImportError, AttributeError):
-        pass
-        
+    result = predict("Тестовое сообщение")
+    assert result is not None
