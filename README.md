@@ -149,7 +149,11 @@ reports/                 # графики (confusion matrix и т.п.)
 
 ## Деплой на Heroku
 
-Публичный URL: **`<TBD>`** — приложение пока не задеплоено и не протестировано на Heroku.
+Публичный URL: **https://message-classifier-tleukhanov-a14400d455f9.herokuapp.com/**
+
+Приложение задеплоено вручную из ветки `feature/mlops-deploy` на Heroku
+(release `v3`, stack `heroku-24`). Проверены `/healthz` (метрики и
+`model_loaded=true`), `/predict` (spam/ham, 200) и `/` (frontend).
 
 Конфигурация в корне репозитория:
 
