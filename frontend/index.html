@@ -19,6 +19,17 @@
     <div id="result" class="result hidden" aria-live="polite">
       <p>Класс: <span id="label"></span></p>
       <p>Уверенность: <span id="confidence"></span></p>
+      <p id="tokens" class="tokens"></p>
+    </div>
+
+    <div id="explanation" class="explanation hidden" aria-live="polite">
+      <div class="explanation-head">
+        <h2>Почему модель так решила</h2>
+        <span id="explanation-source" class="badge"></span>
+      </div>
+      <p id="explanation-summary"></p>
+      <ul id="explanation-reasons" class="reasons"></ul>
+      <p id="explanation-meta" class="meta"></p>
     </div>
 
     <p class="disclaimer">

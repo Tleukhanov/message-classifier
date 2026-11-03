@@ -64,13 +64,48 @@ def load_model():
         raise ModelNotFoundError("model could not be loaded") from exc
 
 
-def predict(text: str) -> dict:
-    """Return ``{"label": "spam"|"ham", "confidence": float}`` for raw text.
+def _top_tokens(model, text: str, limit: int = 8) -> list[dict]:
+    """Return signed token contributions to the spam logit for this message.
 
-    The saved Pipeline already contains the TF-IDF vectorizer, so it accepts raw
-    text exactly as trained. The model must not be retrained or preprocessed
-    differently at inference time.
+    LogisticRegression is linear, so ``tfidf[token] * coef[token]`` is the
+    model's own contribution: positive pushes towards ``spam`` (class 1),
+    negative towards ``ham``. This is what the LLM explains; it does not invent
+    reasons.
     """
+
+    try:
+        vectorizer = model.named_steps["vectorizer"]
+        classifier = model.named_steps["classifier"]
+    except (AttributeError, KeyError):
+        return []
+
+    matrix = vectorizer.transform([text])
+    if matrix.nnz == 0:
+        return []
+    coefficients = getattr(classifier, "coef_", None)
+    if coefficients is None or len(coefficients.shape) != 2:
+        return []
+
+    names = vectorizer.get_feature_names_out()
+    row = matrix.toarray()[0]
+    contributions: list[dict] = []
+    for index in matrix.nonzero()[1]:
+        value = float(row[index] * coefficients[0][index])
+        if abs(value) < 1e-9:
+            continue
+        contributions.append(
+            {
+                "token": str(names[index]),
+                "contribution": round(value, 6),
+                "direction": "spam" if value > 0 else "ham",
+            }
+        )
+    contributions.sort(key=lambda item: abs(item["contribution"]), reverse=True)
+    return contributions[:limit]
+
+
+def predict(text: str) -> dict:
+    """Return label, confidence, and the model's own top token contributions."""
 
     model = load_model()
     probabilities = model.predict_proba([text])[0]
@@ -80,4 +115,9 @@ def predict(text: str) -> dict:
         label = raw_label.casefold()
     else:
         label = _LABELS.get(int(raw_label), str(raw_label))
-    return {"label": label, "confidence": float(probabilities[index])}
+    return {
+        "label": label,
+        "confidence": float(probabilities[index]),
+        "top_tokens": _top_tokens(model, text),
+        "model_version": settings.model_version,
+    }
