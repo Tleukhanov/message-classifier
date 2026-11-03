@@ -175,19 +175,19 @@ reports/                 # графики (confusion matrix и т.п.)
 
 Деплой **не** выполняется для `pull_request` CI-прогонов и не срабатывает при падении CI.
 Checkout делает ровно тот commit, на котором прошёл CI (`workflow_run.head_sha`), либо
-`github.sha` для ручного запуска. Используется закреплённая версия
-`akhileshns/heroku-deploy@v3.15.15`, права workflow — `contents: read`.
+`github.sha` для ручного запуска. Workflow пушит checkout в Heroku git через `.netrc`
+(без Heroku CLI и без ключа в URL), права workflow — `contents: read`.
 
-Перед первым деплоем владелец репозитория должен:
+Для деплоя нужны GitHub Secrets:
 
-1. Создать приложение на Heroku (`heroku create <app-name>`).
-2. Добавить GitHub Secrets:
-   - `HEROKU_API_KEY` — API key из Heroku Account Settings;
-   - `HEROKU_APP_NAME` — имя Heroku-приложения;
-   - `HEROKU_EMAIL` — email аккаунта Heroku.
-3. Смержить эту ветку в `main` и убедиться, что CI зелёный.
+- `HEROKU_API_KEY` — API key из Heroku Account Settings;
+- `HEROKU_APP_NAME` — имя Heroku-приложения.
 
+`HEROKU_EMAIL` больше не требуется (оставлен только как legacy-секрет, workflow его не читает).
 Секреты не хранятся в репозитории и не печатаются в логах workflow.
+
+Приложение `message-classifier-tleukhanov` создано на Heroku; для нового окружения
+создайте своё приложение и задайте два секрета выше.
 
 ## Лицензия
 
