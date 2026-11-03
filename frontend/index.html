@@ -11,7 +11,12 @@
     <h1>message-classifier</h1>
     <p class="subtitle">Классификация текстовых сообщений</p>
 
-    <textarea id="text" placeholder="Введите текст сообщения..."></textarea>
+    <p class="language-note">
+      Классификатор обучен на английских SMS и пока не поддерживает русский язык.
+      В будущем планируем расширить поддержку языков.
+    </p>
+
+    <textarea id="text" placeholder="Введите текст сообщения на английском..."></textarea>
     <button id="predict" type="button">Классифицировать</button>
 
     <p id="error" class="error" role="alert" hidden></p>
@@ -35,6 +40,19 @@
     <p class="disclaimer">
       Результат — статистический сигнал, не окончательное решение.
     </p>
+
+    <footer class="contributors">
+      <p class="contributors-title">Контрибьюторы</p>
+      <p class="contributors-list">
+        <a href="https://github.com/Tleukhanov" target="_blank" rel="noopener noreferrer">Yeraly</a> ·
+        <a href="https://github.com/rozana2008r" target="_blank" rel="noopener noreferrer">Rozana</a> ·
+        <span>gdavronbe</span> ·
+        <a href="https://github.com/adinaaitkozhina-arch" target="_blank" rel="noopener noreferrer">Adina Aitkozhina</a> ·
+        <a href="https://github.com/Aiym-0-0" target="_blank" rel="noopener noreferrer">Aiym</a> ·
+        <a href="https://github.com/arailym1227ka" target="_blank" rel="noopener noreferrer">arailym1227ka</a> ·
+        <span>barailym</span>
+      </p>
+    </footer>
   </div>
 
   <script src="app.js"></script>
