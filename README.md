@@ -2,9 +2,11 @@
 
 # message-classifier
 
-Классификатор SMS-сообщений: SQL-очистка → NLP (TF-IDF) → ML (Logistic Regression) → FastAPI + веб-интерфейс.
+Multi-label классификатор английских текстовых сообщений: `spam`, `threat`, `manipulation`, `abuse` или `ham`.
+SQL-очистка → NLP (TF-IDF) → ML (Logistic Regression) → FastAPI + веб-интерфейс.
 
 Проект демонстрирует полный цикл: от сырых данных до обучения модели, API и деплоя на Heroku.
+Классификатор обучен на английском языке; русский язык пока не поддерживается.
 
 > **Дисклеймер:** результат модели — вероятностный статистический сигнал, а не окончательное решение. Не используйте его как единственный критерий для блокировки, удаления или юридически значимых действий с сообщениями.
 
@@ -40,15 +42,25 @@ Swagger-документация: <http://127.0.0.1:8000/docs>.
 
 ## Обучение модели
 
+Внешние датасеты не коммитятся. Сначала скачайте и подготовьте их:
+
+```bash
+python backend/scripts/prepare_external_data.py --force-download
+```
+
+Скрипт создаёт `backend/data/external/{threat,manipulation,abuse}.csv` (gitignored)
+и печатает размеры/баланс классов. Затем обучите multi-label модель:
+
 ```bash
 cd backend
 python -m app.ml.train
 ```
 
-Скрипт обучает TF-IDF + Logistic Regression и сохраняет артефакты:
+Скрипт обучает отдельный TF-IDF + Logistic Regression head для каждой категории
+и сохраняет артефакты:
 
-- `backend/data/models/model_v1.joblib` — обученная модель;
-- `backend/data/models/metadata.json` — метрики и размеры выборок.
+- `backend/data/models/model_v2.joblib` — bundle с heads и thresholds;
+- `backend/data/models/metadata.json` — per-category метрики и размеры выборок.
 
 Модель поставляется как готовый артефакт (см. раздел «Как поставляется модель»),
 поэтому для запуска API обучение не требуется.
@@ -73,29 +85,42 @@ curl -s -X POST http://127.0.0.1:8000/predict \
   -d '{"text": "Hey, are we still meeting at 7? Let me know."}'
 ```
 
-Ответ содержит `label` (`ham` или `spam`), `confidence` (0..1),
-`top_tokens` — реальные вклады линейной модели для этого текста — и `model_version`:
+Ответ содержит итоговую `label` (`ham`, `spam`, `threat`, `manipulation` или
+`abuse`), `confidence`, вероятности всех категорий, top-токены и `model_version`:
 
 ```json
 {
-  "label": "spam",
-  "confidence": "<float, 0..1>",
+  "label": "threat",
+  "confidence": 0.84,
+  "categories": {
+    "spam": {"probability": 0.08, "detected": false, "threshold": 0.45},
+    "threat": {"probability": 0.84, "detected": true, "threshold": 0.42},
+    "manipulation": {"probability": 0.24, "detected": false, "threshold": 0.46},
+    "abuse": {"probability": 0.28, "detected": false, "threshold": 0.44}
+  },
   "top_tokens": [
-    {"token": "free", "contribution": "<signed float>", "direction": "spam"}
+    {"token": "kill", "contribution": "<signed float>", "direction": "threat"}
   ],
-  "model_version": "v1"
+  "top_tokens_category": "threat",
+  "top_tokens_by_category": {"spam": [], "threat": [], "manipulation": [], "abuse": []},
+  "model_version": "v2"
 }
 ```
 
+`label` — самая вероятная категория, прошедшая свой threshold; `ham` — если ни одна
+категория threshold не прошла. `top_tokens` — реальные signed-вклады линейной
+модели: положительный contribution толкает к категории, отрицательный — к `ham`.
 Конкретные значения зависят от текста и модели; выше показана только структура.
-`contribution > 0` толкает к spam, `< 0` — к ham.
 
-Если файл модели отсутствует, `/predict` возвращает HTTP 503.
+Если файл модели отсутствует, `/predict` возвращает HTTP 503. Для старого
+`model_v1.joblib` API сохраняет fallback-режим только с категорией `spam`.
 
 ### `POST /explain`
 
 Тот же запрос `{"text": "..."}`. Возвращает объяснение **почему** модель выбрала
-класс, на основе `top_tokens` и метрик; сырой текст сообщения в LLM не отправляется.
+итоговую метку и какие категории прошли пороги, на основе вероятностей,
+`top_tokens` и метрик. Сырой текст сообщения в LLM не отправляется; отправляются
+только label, вероятности, thresholds, top-токены и агрегированные метрики.
 
 ```json
 {
@@ -114,13 +139,16 @@ curl -s -X POST http://127.0.0.1:8000/predict \
   фразу «не является доказательством».
 - Без `LLM_API_KEY` `/explain` всё равно работает и возвращает
   детерминированное объяснение.
+- Сырой текст не отправляется, но top-токены (отдельные слова/фрагменты) и метрики
+  отправляются провайдеру; не используйте сервис для текстов, которые нельзя
+  передавать внешнему API.
 - Если файл модели отсутствует, `/explain` также возвращает 503.
 
 ### `GET /healthz`
 
-Возвращает `status`, `model_version`, `model_loaded`, метрики из `metadata.json`
-(`accuracy`, `f1_macro`, `train_size`, `test_size`) и `llm` (включён ли провайдер,
-без ключа).
+Возвращает `status`, `model_version`, `model_loaded`, `model_artifact`, общие
+метрики, `categories`, `thresholds`, per-category метрики
+(`metrics.per_category`) и `llm` (включён ли провайдер, без ключа).
 
 ### LLM-настройки
 
@@ -140,33 +168,59 @@ LLM_MAX_OUTPUT_TOKENS=600
 
 `LLM_API_KEY` никогда не коммитится и не отдаётся во фронтенд.
 
-## Датасет
+## Датасеты
 
-SMS Spam Collection (`backend/data/raw/spam.csv`): SMS-сообщения на английском языке,
-колонки `v1` (метка) и `v2` (текст). Классы только два: `ham` и `spam`.
+Текущая модель использует четыре источника (все на английском):
 
-В файле 5 572 сообщения: 4 825 `ham` и 747 `spam`. Пустые колонки `Unnamed: 2..4`
-игнорируются.
+| Категория | Источник | Размер | Лицензия | Особенности |
+|---|---|---:|---|---|
+| `spam` | SMS Spam Collection (`backend/data/raw/spam.csv`) | 5 572 | UCI/Kaggle | SMS, `ham`/`spam` |
+| `threat` | [ThreatCore](https://github.com/DavideBruni/ThreatCore) | 21 643 | Apache-2.0 | explicit/implicit/non-threat; часть данных синтетическая |
+| `manipulation` | [SemEval-2020 Task 11](https://zenodo.org/records/3952415) | 10 795 | CC BY 4.0 | новостные пропагандистские span'ы; предложения вне span'ов — негативы |
+| `abuse` | [HateXplain](https://github.com/hate-alert/HateXplain) | 19 184 | MIT | hate/offensive → abuse; normal → 0 |
+
+Внешние CSV не коммитятся: они создаются скриптом
+`backend/scripts/prepare_external_data.py` и лежат в `backend/data/external/`
+(gitignored). Для `manipulation` дополнительно сохранён leakage-free holdout по
+непересекающимся статьям SemEval.
+
+Ограничения:
+
+- Домены разные: SMS, Wikipedia/Twitter/Gab, новости, социальные посты.
+- `threat` и `abuse` — не одно и то же; `offensive` в HateXplain не всегда abuse.
+- `manipulation` — самая слабая категория: новостная пропаганда плохо переносится
+  на SMS. В UI она помечена как экспериментальная.
 
 ## Метрики
 
-Метрики получены на отложенной тестовой выборке (20 %, `random_state=42`, stratify)
-и сохранены в `backend/data/models/metadata.json`:
+Per-category метрики на отложенном test split (60/20/20, threshold выбран на
+validation, финальный head дообучен на train+validation). Точные значения — в
+`backend/data/models/metadata.json`.
 
-| Метрика | Значение |
-| --- | --- |
-| Accuracy | 0.9830 |
-| F1-macro | 0.9629 |
-| Train size | 4 457 |
-| Test size | 1 115 |
+| Категория | Precision | Recall | F1 | ROC-AUC | Support |
+|---|---:|---:|---:|---:|---:|
+| `spam` | 0.909 | 0.938 | 0.923 | 0.991 | 128 |
+| `threat` | 0.876 | 0.894 | 0.885 | 0.956 | 2 484 |
+| `manipulation` | 0.429 | 0.710 | 0.535 | 0.808 | 677 |
+| `abuse` | 0.756 | 0.847 | 0.799 | 0.886 | 2 279 |
 
-Точные значения из `metadata.json`: accuracy `0.9829596412556054`,
-F1-macro `0.9628870494459774`.
+Для `manipulation` строка выше — sentence-level split, в котором предложения из
+одних и тех же статей могут попадать в train и test; это оптимистичная оценка.
+На отдельном article-disjoint holdout из непересекающихся статей SemEval та же
+голова даёт ROC-AUC ≈ 0.67 и F1 ≈ 0.50 при том же threshold. Это честный сигнал
+о том, что категория экспериментальная; не стоит использовать её как единственный
+критерий.
+
+Для `ham` поле `confidence` — это `1 - max(probability)` (верхняя оценка
+уверенности, что самая вероятная категория не сработала), а не joint-вероятность
+«ни одна категория не сработала».
 
 ## Как поставляется модель
 
-- В репозиторий коммитится готовый `backend/data/models/model_v1.joblib` (~207 КБ)
+- В репозиторий коммитится готовый `backend/data/models/model_v2.joblib` (~1.1 МБ)
   вместе с `metadata.json`.
+- `model_v1.joblib` остаётся для обратной совместимости: если v2 отсутствует,
+  API работает как старый spam/ham классификатор.
 - `scikit-learn` зафиксирован как `scikit-learn==1.9.1` в `backend/requirements.txt`,
   потому что сохранённый joblib обучен этой версией.
 - При старте приложение **не обучает** модель: оно только загружает артефакт.
@@ -188,7 +242,10 @@ backend/
     llm/                 # grounded explanation: policy, provider, validator, fallback
   data/
     raw/spam.csv         # датасет (отслеживается git)
-    models/              # model_v1.joblib + metadata.json
+    external/            # threat/manipulation/abuse CSV (gitignored)
+    models/              # model_v1.joblib, model_v2.joblib, metadata.json
+  scripts/
+    prepare_external_data.py  # скачивание/подготовка внешних датасетов
   tests/                 # pytest
   requirements.txt       # зависимости backend
   Procfile               # альтернативный запуск при appdir=backend; Heroku читает корневой Procfile
@@ -203,10 +260,11 @@ reports/                 # графики (confusion matrix и т.п.)
 
 Публичный URL: **https://message-classifier-tleukhanov-a14400d455f9.herokuapp.com/**
 
-Приложение задеплоено из ветки `feature/llm-explanation` на Heroku
-(stack `heroku-24`). Проверены `/healthz` (метрики, `model_loaded=true`,
-`llm.enabled=true`), `/predict` (spam/ham + `top_tokens`), `/explain`
-(`source=llm` на OpenRouter) и `/` (frontend).
+Приложение задеплоено из ветки `feat/multilabel-threat-manipulation` на Heroku
+(stack `heroku-24`, release `v14`). Проверены `/healthz` (`model_version=v2`,
+четыре категории, `model_loaded=true`), `/predict` (`spam`/`threat`/`manipulation`/
+`abuse`/`ham` + `top_tokens`), `/explain` (`source=llm` на OpenRouter) и `/`
+(frontend с чипами категорий). На Heroku задан `MODEL_VERSION=v2`.
 
 Конфигурация в корне репозитория:
 

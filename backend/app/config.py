@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_url: str = "sqlite:///./data/message_classifier.db"
     model_dir: str = "data/models"
-    model_version: str = "v1"
+    model_version: str = "v2"
 
     # LLM explanation layer. Empty API key keeps the deterministic fallback.
     llm_enabled: bool = True

@@ -1,9 +1,128 @@
 {
-    "model_version": "v1",
-    "dataset": "SMS Spam Collection",
-    "accuracy": 0.9829596412556054,
-    "f1_macro": 0.9628870494459774,
-    "train_size": 4457,
-    "test_size": 1115,
+    "model_version": "v2",
+    "dataset": "SMS Spam Collection (data/raw/spam.csv) plus external threat/manipulation/abuse CSV files",
+    "dataset_sources": {
+        "spam": [
+            "data/raw/spam.csv"
+        ],
+        "threat": [
+            "data/external/threat.csv",
+            "data/raw/spam.csv:ham"
+        ],
+        "manipulation": [
+            "data/external/manipulation.csv",
+            "data/raw/spam.csv:ham"
+        ],
+        "abuse": [
+            "data/external/abuse.csv",
+            "data/raw/spam.csv:ham"
+        ]
+    },
+    "categories": [
+        "spam",
+        "threat",
+        "manipulation",
+        "abuse"
+    ],
+    "metrics": {
+        "spam": {
+            "precision": 0.9090909090909091,
+            "recall": 0.9375,
+            "f1": 0.9230769230769231,
+            "roc_auc": 0.9905627765486725,
+            "accuracy": 0.9806201550387597,
+            "support": 128,
+            "negatives": 904,
+            "threshold": 0.4529,
+            "train_size": 4126,
+            "validation_size": 1032,
+            "test_size": 1032,
+            "sources": [
+                "data/raw/spam.csv"
+            ]
+        },
+        "threat": {
+            "precision": 0.8764311093564943,
+            "recall": 0.893719806763285,
+            "f1": 0.8849910304963126,
+            "roc_auc": 0.9558685778209067,
+            "accuracy": 0.889717125382263,
+            "support": 2484,
+            "negatives": 2748,
+            "threshold": 0.4236,
+            "train_size": 20927,
+            "validation_size": 5232,
+            "test_size": 5232,
+            "sources": [
+                "data/external/threat.csv",
+                "data/raw/spam.csv:ham"
+            ]
+        },
+        "manipulation": {
+            "precision": 0.42908117752007136,
+            "recall": 0.7104874446085672,
+            "f1": 0.5350389321468298,
+            "roc_auc": 0.8084183834554349,
+            "accuracy": 0.7270649689846556,
+            "support": 677,
+            "negatives": 2386,
+            "threshold": 0.4622,
+            "train_size": 12248,
+            "validation_size": 3062,
+            "test_size": 3063,
+            "sources": [
+                "data/external/manipulation.csv",
+                "data/raw/spam.csv:ham"
+            ],
+            "holdout": {
+                "precision": 0.40186915887850466,
+                "recall": 0.6771653543307087,
+                "f1": 0.5043988269794721,
+                "roc_auc": 0.6719139713997387,
+                "accuracy": 0.5962974022096148,
+                "support": 1016,
+                "negatives": 2333,
+                "threshold": 0.4622,
+                "rows": 3349
+            }
+        },
+        "abuse": {
+            "precision": 0.7556773688332028,
+            "recall": 0.8468626590609917,
+            "f1": 0.7986757707428098,
+            "roc_auc": 0.8862331351086605,
+            "accuracy": 0.7947257383966245,
+            "support": 2279,
+            "negatives": 2461,
+            "threshold": 0.438,
+            "train_size": 18960,
+            "validation_size": 4740,
+            "test_size": 4740,
+            "sources": [
+                "data/external/abuse.csv",
+                "data/raw/spam.csv:ham"
+            ]
+        }
+    },
+    "thresholds": {
+        "spam": 0.4529,
+        "threat": 0.4236,
+        "manipulation": 0.4622,
+        "abuse": 0.438
+    },
+    "accuracy": 0.8480319969505756,
+    "f1_macro": 0.7854456641157189,
+    "train_size": 56261,
+    "test_size": 14067,
+    "validation_size": 14066,
+    "metric_definitions": {
+        "accuracy": "mean per-category binary accuracy on the test split",
+        "f1_macro": "mean per-category positive-class F1 on the test split",
+        "train_size": "sum of head train+validation rows across categories",
+        "test_size": "sum of head test rows across categories"
+    },
+    "split": "stratified 60/20/20 train/validation/test per category",
+    "threshold_selection": "per-category F1 maximisation on the validation split; final head refit on train+validation",
+    "trained_at": "2026-11-03T10:51:42.895139+00:00",
     "sklearn_version": "1.9.1"
 }

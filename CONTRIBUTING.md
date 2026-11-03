@@ -24,7 +24,9 @@
 - Один PR = одна задача.
 - Тесты должны проходить (`pytest`).
 - Код должен проходить линтер (`ruff check`).
-- Не коммитить `.env`, `data/raw/`, `data/models/*.joblib`.
+- Не коммитить `.env`, `data/raw/`, внешние датасеты и случайные `data/models/*.joblib`.
+  Согласованные артефакты `model_v1.joblib` / `model_v2.joblib` коммитятся вместе с
+  `metadata.json`.
 
 ## Шаблон PR
 

@@ -9,8 +9,10 @@ from app.config import settings
 from app.llm import Explanation, explain_text
 from app.ml.predict import (
     ModelNotFoundError,
+    artifact_categories,
+    artifact_version,
+    load_model_with_path,
     metadata_path,
-    model_path,
 )
 from app.ml.predict import (
     predict as ml_predict,
@@ -35,25 +37,54 @@ def _load_metadata() -> dict:
     if not path.is_file():
         return {}
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
+    return payload if isinstance(payload, dict) else {}
 
 
 @app.get("/healthz")
 def healthz():
     metadata = _load_metadata()
+    try:
+        artifact, artifact_path = load_model_with_path()
+    except ModelNotFoundError:
+        artifact = None
+        artifact_path = None
+
+    loaded_version = artifact_version(artifact) if artifact is not None else None
+    categories = artifact_categories(artifact) if artifact is not None else []
+    metadata_matches = (
+        artifact is not None and metadata.get("model_version") == loaded_version
+    )
+    all_metrics = metadata.get("metrics") if metadata_matches else {}
+    per_category = {
+        category: all_metrics[category]
+        for category in categories
+        if isinstance(all_metrics, dict) and category in all_metrics
+    }
+    thresholds = {
+        category: value
+        for category, value in (metadata.get("thresholds") or {}).items()
+        if category in categories
+    }
+
     return {
         "status": "ok",
-        "model_version": settings.model_version,
-        "model_loaded": model_path().is_file(),
+        "model_version": loaded_version or settings.model_version,
+        "configured_model_version": settings.model_version,
+        "model_loaded": artifact is not None,
+        "model_artifact": artifact_path.name if artifact_path is not None else None,
         "metrics": {
-            "accuracy": metadata.get("accuracy"),
-            "f1_macro": metadata.get("f1_macro"),
-            "train_size": metadata.get("train_size"),
-            "test_size": metadata.get("test_size"),
+            "accuracy": metadata.get("accuracy") if metadata_matches else None,
+            "f1_macro": metadata.get("f1_macro") if metadata_matches else None,
+            "train_size": metadata.get("train_size") if metadata_matches else None,
+            "test_size": metadata.get("test_size") if metadata_matches else None,
+            "per_category": per_category,
         },
-        "dataset": metadata.get("dataset"),
+        "categories": categories,
+        "thresholds": thresholds,
+        "dataset": metadata.get("dataset") if metadata_matches else None,
         "llm": {
             "enabled": settings.llm_enabled and bool(settings.llm_api_key.strip()),
             "provider": settings.llm_provider,
