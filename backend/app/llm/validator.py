@@ -9,17 +9,18 @@ from collections.abc import Iterable
 from .contracts import LLMExplanation
 
 FORBIDDEN_STEMS: tuple[str, ...] = (
-    "мошенник",
-    "преступник",
+    "мошенн",
+    "преступ",
     "винов",
     "гарантированно",
-    "обманщик",
+    "обман",
 )
 
 # Whole-word checks: "банк"/"банковский" are legitimate words, and
-# "не доказано" is a valid caveat. Substring checks would reject both.
+# "не доказано"/"не доказана" are valid caveats. Substring checks would reject
+# both. The stem covers "доказано", "доказана", "доказаны".
 FORBIDDEN_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"(?<!не )\bдоказано\b"),
+    re.compile(r"(?<!не )\bдоказан\w*"),
     re.compile(r"\bбан\b"),
     re.compile(r"\bзабан\w*"),
 )
@@ -79,17 +80,8 @@ def validate_llm_payload(payload: dict, facts: dict) -> LLMExplanation:
     return explanation
 
 
-def _allowed_numbers(facts: dict) -> list[float]:
-    values: list[float] = [*_FORMATTING_NUMBERS]
-    confidence = facts.get("confidence")
-    if isinstance(confidence, (int, float)):
-        values.extend((float(confidence), float(confidence) * 100))
-    metrics = facts.get("metrics") or {}
-    for key in ("accuracy", "f1_macro"):
-        value = metrics.get(key)
-        if isinstance(value, (int, float)):
-            values.extend((float(value), float(value) * 100))
-    for token in facts.get("top_tokens") or []:
+def _add_token_numbers(values: list[float], tokens) -> None:
+    for token in tokens or []:
         if not isinstance(token, dict):
             continue
         contribution = token.get("contribution")
@@ -101,6 +93,65 @@ def _allowed_numbers(facts: dict) -> list[float]:
         if isinstance(token_text, str):
             for raw in _NUMBER_RE.findall(token_text):
                 values.append(float(raw.replace(",", ".")))
+
+
+def _walk_numbers(value, values: list[float]) -> None:
+    """Whitelist every numeric fact that is actually sent to the provider."""
+
+    if isinstance(value, bool):
+        return
+    if isinstance(value, (int, float)):
+        values.extend((float(value), float(value) * 100))
+        return
+    if isinstance(value, dict):
+        for nested in value.values():
+            _walk_numbers(nested, values)
+        return
+    if isinstance(value, (list, tuple)):
+        for nested in value:
+            _walk_numbers(nested, values)
+
+
+def _allowed_numbers(facts: dict) -> list[float]:
+    values: list[float] = [*_FORMATTING_NUMBERS]
+    confidence = facts.get("confidence")
+    if isinstance(confidence, (int, float)):
+        values.extend((float(confidence), float(confidence) * 100))
+
+    metrics = facts.get("metrics") or {}
+    for key in ("accuracy", "f1_macro"):
+        value = metrics.get(key)
+        if isinstance(value, (int, float)):
+            values.extend((float(value), float(value) * 100))
+    per_category = metrics.get("per_category") or metrics.get("metrics")
+    if isinstance(per_category, dict):
+        for category_metrics in per_category.values():
+            if not isinstance(category_metrics, dict):
+                continue
+            for key in ("precision", "recall", "f1", "roc_auc", "accuracy"):
+                value = category_metrics.get(key)
+                if isinstance(value, (int, float)):
+                    values.extend((float(value), float(value) * 100))
+
+    categories = facts.get("categories") or {}
+    if isinstance(categories, dict):
+        for category_facts in categories.values():
+            if not isinstance(category_facts, dict):
+                continue
+            for key in ("probability", "threshold"):
+                value = category_facts.get(key)
+                if isinstance(value, (int, float)):
+                    values.extend((float(value), float(value) * 100))
+
+    _add_token_numbers(values, facts.get("top_tokens"))
+    by_category = facts.get("top_tokens_by_category") or {}
+    if isinstance(by_category, dict):
+        for tokens in by_category.values():
+            _add_token_numbers(values, tokens)
+
+    # Metrics include support/negatives/train sizes/holdout rows. They are
+    # sent to the provider, so a grounded answer must be allowed to quote them.
+    _walk_numbers(facts, values)
     return values
 
 

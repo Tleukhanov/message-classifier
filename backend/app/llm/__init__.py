@@ -1,4 +1,4 @@
-"""Grounded LLM explanations for spam/ham predictions."""
+"""Grounded LLM explanations for multi-label predictions."""
 
 from .contracts import Explanation, LLMExplanation
 from .explain import explain_text

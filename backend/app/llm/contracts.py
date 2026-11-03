@@ -1,4 +1,4 @@
-"""Strict contracts for grounded spam/ham explanations."""
+"""Strict contracts for grounded multi-label explanations."""
 
 from pydantic import BaseModel, ConfigDict, Field
 

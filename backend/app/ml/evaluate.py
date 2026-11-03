@@ -19,6 +19,8 @@ from sklearn.metrics import (
     classification_report,
     confusion_matrix,
     f1_score,
+    precision_recall_fscore_support,
+    roc_auc_score,
 )
 from sklearn.model_selection import train_test_split
 
@@ -117,21 +119,57 @@ def learning_curve_plot(C_values: list[float]):
     print("График регуляризации сохранен в reports/regularization.png")
 
 
-def save_metadata(metrics: dict, path: str | Path | None = None):
-    """Записать метрики и параметры модели в JSON."""
-    target = Path(path) if path is not None else DEFAULT_METADATA_PATH
-    metadata = {
-        "model_version": "v1",
-        "dataset": "SMS Spam Collection",
-        "accuracy": metrics.get("accuracy"),
-        "f1_macro": metrics.get("f1_macro"),
-        "train_size": metrics.get("train_size"),
-        "test_size": metrics.get("test_size"),
-        "sklearn_version": sklearn.__version__,
+def binary_head_metrics(
+    y_true, probabilities, threshold: float
+) -> dict[str, float | int | None]:
+    """Метрики одного бинарного head при выбранном пороге.
+
+    ``probabilities`` — вероятность положительного класса (1), а не результат
+    ``predict()``: порог выбирается отдельно, поэтому метрики считаем сами.
+    """
+
+    import numpy as np
+
+    truth = np.asarray(y_true, dtype=int)
+    scores = np.asarray(probabilities, dtype=float)
+    predicted = (scores >= float(threshold)).astype(int)
+
+    precision, recall, f1, _ = precision_recall_fscore_support(
+        truth, predicted, average="binary", zero_division=0
+    )
+    support = int(truth.sum())
+    accuracy = accuracy_score(truth, predicted)
+
+    roc_auc: float | None
+    if len(set(truth.tolist())) < 2:
+        roc_auc = None
+    else:
+        roc_auc = float(roc_auc_score(truth, scores))
+
+    return {
+        "precision": float(precision),
+        "recall": float(recall),
+        "f1": float(f1),
+        "roc_auc": roc_auc,
+        "accuracy": float(accuracy),
+        "support": int(support),
+        "negatives": int(len(truth) - support),
+        "threshold": float(threshold),
     }
 
+
+def save_metadata(metadata: dict, path: str | Path | None = None):
+    """Записать готовую структуру метаданных в JSON.
+
+    Метаданные v2 (per-category metrics, thresholds) собираются в
+    ``app.ml.train``; здесь только добавляем версию sklearn и сохраняем.
+    """
+    target = Path(path) if path is not None else DEFAULT_METADATA_PATH
+    payload = dict(metadata)
+    payload.setdefault("sklearn_version", sklearn.__version__)
+
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(metadata, indent=4) + "\n", encoding="utf-8")
+    target.write_text(json.dumps(payload, indent=4) + "\n", encoding="utf-8")
     print(f"Метаданные сохранены: {target}")
 
 

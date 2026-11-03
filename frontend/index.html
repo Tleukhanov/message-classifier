@@ -12,8 +12,8 @@
     <p class="subtitle">Классификация текстовых сообщений</p>
 
     <p class="language-note">
-      Классификатор обучен на английских SMS и пока не поддерживает русский язык.
-      В будущем планируем расширить поддержку языков.
+      Классификатор обучен на английских текстах (SMS, соцсети, новости) и пока
+      не поддерживает русский язык. В будущем планируем расширить поддержку языков.
     </p>
 
     <textarea id="text" placeholder="Введите текст сообщения на английском..."></textarea>
@@ -22,8 +22,17 @@
     <p id="error" class="error" role="alert" hidden></p>
 
     <div id="result" class="result hidden" aria-live="polite">
-      <p>Класс: <span id="label"></span></p>
-      <p>Уверенность: <span id="confidence"></span></p>
+      <p class="result-headline">
+        <span class="result-headline-label">Класс:</span>
+        <span id="label" class="result-label"></span>
+        <span id="confidence" class="result-confidence"></span>
+      </p>
+      <div id="categories" class="categories" role="list" aria-label="Категории риска"></div>
+      <p class="category-note">
+        manipulation — экспериментальная категория: обучена на новостных пропагандистских текстах,
+        возможны ложные срабатывания.
+      </p>
+      <p id="tokens-category" class="tokens-category"></p>
       <p id="tokens" class="tokens"></p>
     </div>
 
