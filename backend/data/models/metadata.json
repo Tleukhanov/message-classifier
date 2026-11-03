@@ -1,0 +1,9 @@
+{
+    "model_version": "v1",
+    "dataset": "SMS Spam Collection",
+    "accuracy": 0.9829596412556054,
+    "f1_macro": 0.9628870494459774,
+    "train_size": 4457,
+    "test_size": 1115,
+    "sklearn_version": "1.9.1"
+}

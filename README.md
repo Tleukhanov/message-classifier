@@ -2,63 +2,188 @@
 
 # message-classifier
 
-Классификатор текстовых сообщений: SQL-очистка → NLP (TF-IDF) → ML (LogReg/Naive Bayes).
+Классификатор SMS-сообщений: SQL-очистка → NLP (TF-IDF) → ML (Logistic Regression) → FastAPI + веб-интерфейс.
 
-Демонстрирует полный цикл: от сырых данных до деплоя на Heroku.
+Проект демонстрирует полный цикл: от сырых данных до обучения модели, API и деплоя на Heroku.
+
+> **Дисклеймер:** результат модели — вероятностный статистический сигнал, а не окончательное решение. Не используйте его как единственный критерий для блокировки, удаления или юридически значимых действий с сообщениями.
+
+## Стек
+
+- Python 3.12
+- FastAPI, Uvicorn, Pydantic v2
+- scikit-learn 1.9.1 (TF-IDF + Logistic Regression), pandas, numpy, joblib
+- SQLite для локальной разработки (PostgreSQL — в планах)
+- pytest, ruff
+- GitHub Actions (CI + деплой), Heroku
 
 ## Быстрый старт
 
+Требуется Python 3.12.
+
 ```bash
-# 1. Клонировать
 git clone https://github.com/Tleukhanov/message-classifier.git
 cd message-classifier
 
-# 2. Виртуальное окружение
 python -m venv .venv
-source .venv/bin/activate  # Linux/Mac
+source .venv/bin/activate  # Linux/macOS
 # .venv\Scripts\activate   # Windows
 
-# 3. Зависимости
 pip install -r backend/requirements.txt
 
-# 4. Запуск
 cd backend
 uvicorn app.main:app --reload
 ```
 
-Открыть: http://127.0.0.1:8000
+Откройте <http://127.0.0.1:8000/> — веб-интерфейс отдаётся тем же FastAPI-приложением.
+Swagger-документация: <http://127.0.0.1:8000/docs>.
 
-## Структура
+## Обучение модели
 
-```
-frontend/          # HTML/JS/CSS
-backend/
-  app/
-    main.py        # FastAPI app, routes
-    config.py      # настройки
-    db/            # SQL-схема, запросы, подключение
-    nlp/           # предобработка, TF-IDF
-    ml/            # обучение, инференс, метрики
-    llm/           # (будущее) LLM-интеграция
-  data/            # датасет и модель (не коммитить raw/)
-  tests/           # тесты
-  requirements.txt
-  Procfile         # Heroku
-.github/workflows/ # CI
+```bash
+cd backend
+python -m app.ml.train
 ```
 
-## Технологии
+Скрипт обучает TF-IDF + Logistic Regression и сохраняет артефакты:
 
-- Python 3.11+, FastAPI, Pydantic
-- SQLite (dev) / PostgreSQL (prod)
-- scikit-learn, pandas, numpy
-- TF-IDF, Logistic Regression, Naive Bayes
-- pytest, ruff, mypy
+- `backend/data/models/model_v1.joblib` — обученная модель;
+- `backend/data/models/metadata.json` — метрики и размеры выборок.
+
+Модель поставляется как готовый артефакт (см. раздел «Как поставляется модель»),
+поэтому для запуска API обучение не требуется.
+
+## API
+
+### `POST /predict`
+
+Запрос:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "WINNER! You have won a free cash prize. Call now to claim your reward!"}'
+```
+
+Похожее на ham сообщение:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "Hey, are we still meeting at 7? Let me know."}'
+```
+
+Ответ содержит ключи `label` (`ham` или `spam`) и `confidence` (число от 0 до 1). Форма ответа:
+
+```json
+{"label": "spam", "confidence": "<float, 0..1>"}
+```
+
+Конкретное значение `confidence` зависит от текста и модели; выше показана только структура ответа, а не измеренное значение.
+
+Если файл модели отсутствует, `/predict` возвращает HTTP 503.
+
+### `GET /healthz`
+
+Возвращает `status`, `model_version` и метрики из `metadata.json`
+(`accuracy`, `f1_macro`, `train_size`, `test_size`).
 
 ## Датасет
 
-Используется SMS Spam Collection (`spam.csv`): SMS-сообщения на английском языке.
-Два класса: `ham` (обычное сообщение) и `spam`.
+SMS Spam Collection (`backend/data/raw/spam.csv`): SMS-сообщения на английском языке,
+колонки `v1` (метка) и `v2` (текст). Классы только два: `ham` и `spam`.
+
+В файле 5 572 сообщения: 4 825 `ham` и 747 `spam`. Пустые колонки `Unnamed: 2..4`
+игнорируются.
+
+## Метрики
+
+Метрики получены на отложенной тестовой выборке (20 %, `random_state=42`, stratify)
+и сохранены в `backend/data/models/metadata.json`:
+
+| Метрика | Значение |
+| --- | --- |
+| Accuracy | 0.9830 |
+| F1-macro | 0.9629 |
+| Train size | 4 457 |
+| Test size | 1 115 |
+
+Точные значения из `metadata.json`: accuracy `0.9829596412556054`,
+F1-macro `0.9628870494459774`.
+
+## Как поставляется модель
+
+- В репозиторий коммитится готовый `backend/data/models/model_v1.joblib` (~207 КБ)
+  вместе с `metadata.json`.
+- `scikit-learn` зафиксирован как `scikit-learn==1.9.1` в `backend/requirements.txt`,
+  потому что сохранённый joblib обучен этой версией.
+- При старте приложение **не обучает** модель: оно только загружает артефакт.
+  Это ускоряет запуск и делает поведение предсказуемым.
+
+## Структура
+
+```text
+Procfile                 # Heroku entry point (запуск из корня репозитория)
+requirements.txt         # -r backend/requirements.txt (для Heroku)
+runtime.txt              # Python 3.12 для Heroku
+backend/
+  app/
+    main.py              # FastAPI app, маршруты, раздача frontend/
+    config.py            # настройки (pydantic-settings)
+    ml/                  # train.py, predict.py, evaluate.py
+    nlp/                 # предобработка, TF-IDF, признаки
+    db/                  # SQL-схема, запросы, очистка
+    llm/                 # зарезервировано под LLM-интеграцию
+  data/
+    raw/spam.csv         # датасет (отслеживается git)
+    models/              # model_v1.joblib + metadata.json
+  tests/                 # pytest
+  requirements.txt       # зависимости backend
+  Procfile               # альтернативный запуск при appdir=backend; Heroku читает корневой Procfile
+frontend/                # HTML/JS/CSS, отдаётся API по /
+.github/workflows/
+  ci.yml                 # lint + tests на Python 3.12
+  deploy.yml             # деплой на Heroku после успешного CI на main
+reports/                 # графики (confusion matrix и т.п.)
+```
+
+## Деплой на Heroku
+
+Публичный URL: **`<TBD>`** — приложение пока не задеплоено и не протестировано на Heroku.
+
+Конфигурация в корне репозитория:
+
+- `Procfile`: `web: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+  (пакет приложения находится в `backend/`);
+- `requirements.txt`: `-r backend/requirements.txt`, чтобы Python buildpack поставил
+  зависимости backend;
+- `runtime.txt`: `python-3.12` (Heroku сам выбирает актуальный патч 3.12;
+  файл `runtime.txt` в buildpack считается устаревшим, но поддерживается —
+  рекомендуемая альтернатива — `.python-version`).
+
+### GitHub Actions
+
+`.github/workflows/deploy.yml` запускается:
+
+- вручную (`workflow_dispatch`);
+- автоматически после успешного завершения workflow `CI` для ветки `main`
+  (`workflow_run`, `types: [completed]`, conclusion `success`).
+
+Деплой **не** выполняется для `pull_request` CI-прогонов и не срабатывает при падении CI.
+Checkout делает ровно тот commit, на котором прошёл CI (`workflow_run.head_sha`), либо
+`github.sha` для ручного запуска. Используется закреплённая версия
+`akhileshns/heroku-deploy@v3.15.15`, права workflow — `contents: read`.
+
+Перед первым деплоем владелец репозитория должен:
+
+1. Создать приложение на Heroku (`heroku create <app-name>`).
+2. Добавить GitHub Secrets:
+   - `HEROKU_API_KEY` — API key из Heroku Account Settings;
+   - `HEROKU_APP_NAME` — имя Heroku-приложения;
+   - `HEROKU_EMAIL` — email аккаунта Heroku.
+3. Смержить эту ветку в `main` и убедиться, что CI зелёный.
+
+Секреты не хранятся в репозитории и не печатаются в логах workflow.
 
 ## Лицензия
 

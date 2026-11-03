@@ -12,6 +12,7 @@ __pycache__/
 backend/data/raw/
 backend/data/processed/
 backend/data/models/*.joblib
+!backend/data/models/model_v1.joblib
 backend/data/models/*.pkl
 
 # IDE
