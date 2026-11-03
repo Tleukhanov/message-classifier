@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.config import settings
+from app.llm import Explanation, explain_text
 from app.ml.predict import (
     ModelNotFoundError,
     metadata_path,
@@ -53,6 +54,11 @@ def healthz():
             "test_size": metadata.get("test_size"),
         },
         "dataset": metadata.get("dataset"),
+        "llm": {
+            "enabled": settings.llm_enabled and bool(settings.llm_api_key.strip()),
+            "provider": settings.llm_provider,
+            "model": settings.llm_model,
+        },
     }
 
 
@@ -60,6 +66,14 @@ def healthz():
 def predict(request: PredictRequest):
     try:
         return ml_predict(request.text)
+    except ModelNotFoundError as exc:
+        raise HTTPException(status_code=503, detail="model not found") from exc
+
+
+@app.post("/explain", response_model=Explanation)
+async def explain(request: PredictRequest):
+    try:
+        return await explain_text(request.text)
     except ModelNotFoundError as exc:
         raise HTTPException(status_code=503, detail="model not found") from exc
 

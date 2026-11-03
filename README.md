@@ -73,20 +73,72 @@ curl -s -X POST http://127.0.0.1:8000/predict \
   -d '{"text": "Hey, are we still meeting at 7? Let me know."}'
 ```
 
-Ответ содержит ключи `label` (`ham` или `spam`) и `confidence` (число от 0 до 1). Форма ответа:
+Ответ содержит `label` (`ham` или `spam`), `confidence` (0..1),
+`top_tokens` — реальные вклады линейной модели для этого текста — и `model_version`:
 
 ```json
-{"label": "spam", "confidence": "<float, 0..1>"}
+{
+  "label": "spam",
+  "confidence": "<float, 0..1>",
+  "top_tokens": [
+    {"token": "free", "contribution": "<signed float>", "direction": "spam"}
+  ],
+  "model_version": "v1"
+}
 ```
 
-Конкретное значение `confidence` зависит от текста и модели; выше показана только структура ответа, а не измеренное значение.
+Конкретные значения зависят от текста и модели; выше показана только структура.
+`contribution > 0` толкает к spam, `< 0` — к ham.
 
 Если файл модели отсутствует, `/predict` возвращает HTTP 503.
 
+### `POST /explain`
+
+Тот же запрос `{"text": "..."}`. Возвращает объяснение **почему** модель выбрала
+класс, на основе `top_tokens` и метрик; сырой текст сообщения в LLM не отправляется.
+
+```json
+{
+  "summary": "Модель классифицировала сообщение как spam...",
+  "reasons": ["Слово «free»...", "..."],
+  "source": "llm",
+  "provider": "openai_compatible",
+  "model": "openai/gpt-4o-mini",
+  "fallback_reason": null
+}
+```
+
+- `source=llm` — ответ модели; `source=deterministic` — fallback, если ключ не
+  настроен или провайдер/валидатор недоступен.
+- Валидатор запрещает обвинения отправителя, неизвестные числа и требует
+  фразу «не является доказательством».
+- Без `LLM_API_KEY` `/explain` всё равно работает и возвращает
+  детерминированное объяснение.
+- Если файл модели отсутствует, `/explain` также возвращает 503.
+
 ### `GET /healthz`
 
-Возвращает `status`, `model_version` и метрики из `metadata.json`
-(`accuracy`, `f1_macro`, `train_size`, `test_size`).
+Возвращает `status`, `model_version`, `model_loaded`, метрики из `metadata.json`
+(`accuracy`, `f1_macro`, `train_size`, `test_size`) и `llm` (включён ли провайдер,
+без ключа).
+
+### LLM-настройки
+
+Локально — `backend/.env` (gitignored), на Heroku — config vars:
+
+```env
+LLM_ENABLED=true
+LLM_PROVIDER=openai_compatible
+LLM_API_KEY=
+LLM_MODEL=openai/gpt-4o-mini
+LLM_BASE_URL=https://openrouter.ai/api/v1
+LLM_TIMEOUT_SECONDS=20
+LLM_MAX_RETRIES=1
+LLM_TEMPERATURE=0.2
+LLM_MAX_OUTPUT_TOKENS=600
+```
+
+`LLM_API_KEY` никогда не коммитится и не отдаётся во фронтенд.
 
 ## Датасет
 
@@ -133,7 +185,7 @@ backend/
     ml/                  # train.py, predict.py, evaluate.py
     nlp/                 # предобработка, TF-IDF, признаки
     db/                  # SQL-схема, запросы, очистка
-    llm/                 # зарезервировано под LLM-интеграцию
+    llm/                 # grounded explanation: policy, provider, validator, fallback
   data/
     raw/spam.csv         # датасет (отслеживается git)
     models/              # model_v1.joblib + metadata.json
@@ -188,6 +240,11 @@ Checkout делает ровно тот commit, на котором прошёл
 
 Приложение `message-classifier-tleukhanov` создано на Heroku; для нового окружения
 создайте своё приложение и задайте два секрета выше.
+
+Для LLM-объяснений добавьте Heroku config vars (не GitHub Secrets, если ключ нужен
+только приложению): `LLM_ENABLED`, `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`,
+`LLM_BASE_URL`. Без `LLM_API_KEY` работает детерминированный fallback; ключ
+не коммитится и не отдаётся во фронтенд.
 
 ## Лицензия
 
