@@ -260,10 +260,11 @@ reports/                 # графики (confusion matrix и т.п.)
 
 Публичный URL: **https://message-classifier-tleukhanov-a14400d455f9.herokuapp.com/**
 
-Приложение задеплоено из ветки `feature/llm-explanation` на Heroku
-(stack `heroku-24`). Проверены `/healthz` (метрики, `model_loaded=true`,
-`llm.enabled=true`), `/predict` (spam/ham + `top_tokens`), `/explain`
-(`source=llm` на OpenRouter) и `/` (frontend).
+Приложение задеплоено из ветки `feat/multilabel-threat-manipulation` на Heroku
+(stack `heroku-24`, release `v14`). Проверены `/healthz` (`model_version=v2`,
+четыре категории, `model_loaded=true`), `/predict` (`spam`/`threat`/`manipulation`/
+`abuse`/`ham` + `top_tokens`), `/explain` (`source=llm` на OpenRouter) и `/`
+(frontend с чипами категорий). На Heroku задан `MODEL_VERSION=v2`.
 
 Конфигурация в корне репозитория:
 
