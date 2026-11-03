@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 
 from app.config import settings
 from app.ml.predict import metadata_path, predict
@@ -11,6 +12,8 @@ from .contracts import Explanation, LLMExplanation
 from .policy import CLASS_MEANING, POLICY
 from .provider import ProviderError, chat_json
 from .validator import ExplanationValidationError, validate_llm_payload
+
+logger = logging.getLogger(__name__)
 
 
 def _load_metrics() -> dict:
@@ -136,8 +139,16 @@ async def explain_text(text: str) -> Explanation:
         if isinstance(payload.get("summary"), str):
             payload["summary"] = _ensure_caveat(payload["summary"])
         validated: LLMExplanation = validate_llm_payload(payload, facts)
-    except (ProviderError, ExplanationValidationError, ValueError):
-        return _fallback(prediction, "llm_unavailable")
+    except ExplanationValidationError as exc:
+        # The provider answered, but the answer invented a fact or broke policy.
+        logger.warning("LLM explanation rejected by validator: %s", exc)
+        return _fallback(prediction, "validation_failed")
+    except ProviderError as exc:
+        logger.warning("LLM provider error: %s", exc)
+        return _fallback(prediction, "provider_error")
+    except ValueError as exc:
+        logger.warning("LLM explanation parse error: %s", exc)
+        return _fallback(prediction, "validation_failed")
 
     return Explanation(
         summary=validated.summary,

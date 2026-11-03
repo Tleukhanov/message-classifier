@@ -12,10 +12,16 @@ FORBIDDEN_STEMS: tuple[str, ...] = (
     "мошенник",
     "преступник",
     "винов",
-    "доказано",
     "гарантированно",
     "обманщик",
-    "бан",
+)
+
+# Whole-word checks: "банк"/"банковский" are legitimate words, and
+# "не доказано" is a valid caveat. Substring checks would reject both.
+FORBIDDEN_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"(?<!не )\bдоказано\b"),
+    re.compile(r"\bбан\b"),
+    re.compile(r"\bзабан\w*"),
 )
 
 REQUIRED_NEGATIONS: tuple[str, ...] = (
@@ -48,6 +54,12 @@ def validate_llm_payload(payload: dict, facts: dict) -> LLMExplanation:
     for stem in FORBIDDEN_STEMS:
         if stem in combined:
             raise ExplanationValidationError(f"forbidden accusation stem: {stem}")
+    for pattern in FORBIDDEN_PATTERNS:
+        match = pattern.search(combined)
+        if match:
+            raise ExplanationValidationError(
+                f"forbidden accusation term: {match.group(0)}"
+            )
 
     summary = explanation.summary.casefold()
     if not any(phrase in summary for phrase in REQUIRED_NEGATIONS):
@@ -78,9 +90,17 @@ def _allowed_numbers(facts: dict) -> list[float]:
         if isinstance(value, (int, float)):
             values.extend((float(value), float(value) * 100))
     for token in facts.get("top_tokens") or []:
-        contribution = token.get("contribution") if isinstance(token, dict) else None
+        if not isinstance(token, dict):
+            continue
+        contribution = token.get("contribution")
         if isinstance(contribution, (int, float)):
             values.extend((abs(float(contribution)), abs(float(contribution)) * 100))
+        # Tokens such as "0800", "123", "1000" are real model features.
+        # The LLM is allowed to quote them; do not treat them as invented.
+        token_text = token.get("token")
+        if isinstance(token_text, str):
+            for raw in _NUMBER_RE.findall(token_text):
+                values.append(float(raw.replace(",", ".")))
     return values
 
 
