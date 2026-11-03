@@ -3,6 +3,7 @@ body { font-family: system-ui, sans-serif; background: #f5f5f5; }
 .container { max-width: 600px; margin: 40px auto; padding: 20px; }
 h1 { font-size: 24px; margin-bottom: 4px; }
 .subtitle { color: #666; margin-bottom: 20px; }
+.language-note { margin: 0 0 16px; padding: 10px 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; color: #92400e; font-size: 13px; line-height: 1.45; }
 textarea { width: 100%; height: 120px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; resize: vertical; }
 button { margin-top: 12px; padding: 10px 24px; background: #2563eb; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; }
 button:hover:not(:disabled) { background: #1d4ed8; }
@@ -25,3 +26,8 @@ button:disabled { background: #93c5fd; cursor: not-allowed; }
 .reasons { margin: 10px 0 0 18px; font-size: 14px; line-height: 1.5; }
 .reasons li { margin-bottom: 6px; }
 .meta { margin-top: 10px; font-size: 12px; color: #777; }
+.contributors { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 12px; color: #6b7280; }
+.contributors-title { margin-bottom: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #9ca3af; }
+.contributors-list { line-height: 1.7; }
+.contributors-list a { color: #4b5563; text-decoration: none; }
+.contributors-list a:hover { color: #2563eb; text-decoration: underline; }
