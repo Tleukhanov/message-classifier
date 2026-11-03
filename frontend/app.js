@@ -74,6 +74,8 @@ function showExplanationLoading() {
 
 function fallbackReasonLabel(reason) {
   if (reason === "no_api_key") return "LLM не настроен";
+  if (reason === "validation_failed") return "LLM-ответ не прошёл проверку фактов";
+  if (reason === "provider_error") return "LLM временно недоступен";
   if (reason === "llm_unavailable") return "LLM недоступен";
   return typeof reason === "string" ? reason : "";
 }
