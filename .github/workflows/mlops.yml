@@ -1,0 +1,99 @@
+name: MLOps weekly retraining
+
+on:
+  schedule:
+    # Every Friday at 02:00 UTC.
+    - cron: "0 2 * * 5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Lint with ruff
+        run: cd backend && ruff check .
+      - name: Run pytest
+        run: cd backend && python -m pytest -q
+
+  train:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Run weekly retraining
+        run: cd backend && python -m app.ml.weekly_training
+      - name: Upload challenger artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: challenger
+          path: |
+            backend/data/models/model_challenger.joblib
+            backend/data/models/challenger_metadata.json
+
+  compare:
+    needs: train
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Download challenger artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: challenger
+          path: backend/data/models
+      - name: Compare challenger vs production
+        run: cd backend && python -m app.ml.model_comparator
+      - name: Upload comparison result
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparison
+          path: backend/data/models/comparison.json
+
+  deploy-decision:
+    needs: compare
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download comparison result
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: comparison
+          path: backend/data/models
+      - name: Decide whether to deploy the challenger
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPARISON: backend/data/models/comparison.json
+        run: |
+          if [ ! -f "$COMPARISON" ]; then
+            echo "keeping production"
+            exit 0
+          fi
+          DEPLOY=$(python -c 'import json, sys; print("true" if json.load(open(sys.argv[1])).get("deploy") is True else "false")' "$COMPARISON")
+          if [ "$DEPLOY" = "true" ]; then
+            gh issue create \
+              --title "MLOps: challenger beats production, ready to deploy" \
+              --body "MLOps: challenger beats production, ready to deploy"
+          else
+            echo "keeping production"
+          fi

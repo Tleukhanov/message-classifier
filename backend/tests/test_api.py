@@ -1,6 +1,7 @@
 """API, inference, health, training, and grounded explanation tests."""
 
 import csv
+import sqlite3
 
 import joblib
 import pytest
@@ -11,6 +12,7 @@ from sklearn.pipeline import Pipeline
 
 import app.llm.explain as explain_module
 from app.config import settings
+from app.db.store import init_db
 from app.llm.provider import ProviderError
 from app.llm.validator import ExplanationValidationError, validate_llm_payload
 from app.main import app
@@ -269,6 +271,24 @@ def test_predict_falls_back_when_v2_bundle_is_absent(monkeypatch, tmp_path):
 def test_predict_invalid_payload():
     response = client.post("/predict", json={})
     assert response.status_code == 422
+
+
+def test_messages_endpoint_returns_200_and_stores_in_db(monkeypatch, tmp_path):
+    database_path = tmp_path / "messages.sqlite3"
+    monkeypatch.setattr(settings, "database_path", str(database_path))
+    init_db(database_path)
+
+    response = client.post(
+        "/messages", json={"text": "hello friend", "label": "ham"}
+    )
+    assert response.status_code == 200
+    assert response.json() == {"id": 1, "status": "stored"}
+
+    with sqlite3.connect(database_path) as connection:
+        row = connection.execute(
+            "SELECT text, label, source FROM messages WHERE id = 1"
+        ).fetchone()
+    assert row == ("hello friend", "ham", "api")
 
 
 def test_predict_returns_503_when_model_is_missing(monkeypatch, tmp_path):

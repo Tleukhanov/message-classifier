@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -6,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.config import settings
+from app.db.store import db_path, save_message
 from app.llm import Explanation, explain_text
 from app.ml.predict import (
     ModelNotFoundError,
@@ -21,6 +23,11 @@ from app.ml.predict import (
 
 class PredictRequest(BaseModel):
     text: str
+
+
+class MessageRequest(BaseModel):
+    text: str
+    label: str
 
 
 #: The frontend is a sibling of `backend/`; the API serves it on the same origin
@@ -91,6 +98,17 @@ def healthz():
             "model": settings.llm_model,
         },
     }
+
+
+@app.post("/messages")
+def store_message(request: MessageRequest):
+    connection = sqlite3.connect(db_path())
+    try:
+        row_id = save_message(connection, request.text, request.label, source="api")
+        connection.commit()
+    finally:
+        connection.close()
+    return {"id": row_id, "status": "stored"}
 
 
 @app.post("/predict")
