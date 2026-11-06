@@ -16,6 +16,7 @@ backend/data/models/*.joblib
 !backend/data/models/model_v1.joblib
 !backend/data/models/model_v2.joblib
 backend/data/models/*.pkl
+backend/data/*.db
 
 # IDE
 .vscode/
