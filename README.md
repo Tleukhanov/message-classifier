@@ -305,6 +305,31 @@ Checkout делает ровно тот commit, на котором прошёл
 `LLM_BASE_URL`. Без `LLM_API_KEY` работает детерминированный fallback; ключ
 не коммитится и не отдаётся во фронтенд.
 
+## MLOps: еженедельный переобучение модели
+
+Workflow `.github/workflows/mlops.yml` (`MLOps weekly retraining`) реализует
+цикл переобучения: подготовленные данные → еженедельное обучение → сравнение
+моделей → решение о деплое. Запускается по расписанию (каждую пятницу в
+02:00 UTC) и вручную (`workflow_dispatch`). Все шаги используют Python 3.12 и
+зависимости из `backend/requirements.txt`.
+
+Цикл состоит из четырёх job'ов:
+
+1. **test** — `ruff check .` и `pytest -q` из `backend/` (тот же паттерн, что
+   в `ci.yml`); остальные шаги запускаются только после зелёных тестов.
+2. **train** — `python -m app.ml.weekly_training` переобучает все категории
+   из размеченных сообщений в SQLite и сохраняет результат как
+   *challenger*-артефакт, не трогая Production-модель `model_v2.joblib`.
+3. **compare** — `python -m app.ml.model_comparator` сравнивает метрики
+   challenger-а и production (`macro-F1` на общем тестовом наборе) и пишет
+   вердикт `deploy: true/false` в `data/models/comparison.json`.
+4. **deploy-decision** — при `deploy=true` создаёт GitHub issue
+   «MLOps: challenger beats production, ready to deploy»; при `deploy=false`
+   пишет в лог «keeping production», и Production-модель не меняется.
+
+Создание issue использует права `issues: write` и токен `GITHUB_TOKEN`;
+дополнительных секретов не требуется.
+
 ## Лицензия
 
 MIT

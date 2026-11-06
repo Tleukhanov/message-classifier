@@ -1,4 +1,4 @@
-import sqlite3 
+import sqlite3
 from pathlib import Path
 
 from app import config
@@ -18,7 +18,8 @@ def db_path(path: str | None = None) -> str:
 def init_db(path: str | None = None) -> None:
     """Initialize the database."""
     resolved_path = db_path(path)
-    with sqlite3.connect(resolved_path) as conn:
-        with open(SCHEMA_PATH, encoding="utf-8" ) as f:
-            conn.executescript(f.read())
-            return resolved_path
+    with sqlite3.connect(resolved_path) as conn, open(
+        SCHEMA_PATH, encoding="utf-8"
+    ) as f:
+        conn.executescript(f.read())
+        return resolved_path
