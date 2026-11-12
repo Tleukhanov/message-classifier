@@ -333,3 +333,8 @@ Workflow `.github/workflows/mlops.yml` (`MLOps weekly retraining`) реализ�
 ## Лицензия
 
 MIT
+
+---
+
+**Build. Learn. Understand.**
+© Ералы Тлеуханов · [tleukhanov.me](https://tleukhanov.me)
