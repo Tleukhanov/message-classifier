@@ -2,11 +2,42 @@
 
 # message-classifier
 
-Multi-label классификатор английских текстовых сообщений: `spam`, `threat`, `manipulation`, `abuse` или `ham`.
-SQL-очистка → NLP (TF-IDF) → ML (Logistic Regression) → FastAPI + веб-интерфейс.
+[![CI](https://github.com/Tleukhanov/message-classifier/actions/workflows/ci.yml/badge.svg)](https://github.com/Tleukhanov/message-classifier/actions/workflows/ci.yml)
+[![Live](https://img.shields.io/badge/live-demo-2EA043)](https://message-classifier-tleukhanov-a14400d455f9.herokuapp.com/)
+![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
-Проект демонстрирует полный цикл: от сырых данных до обучения модели, API и деплоя на Heroku.
-Классификатор обучен на английском языке; русский язык пока не поддерживается.
+**Готовый MVP** мультилейбл-классификатора английских текстовых сообщений:
+`spam`, `threat`, `manipulation`, `abuse` или `ham`.
+
+Полный цикл доведён до продакшена: сырые датасеты → очистка SQL → NLP (TF-IDF) →
+ML (Logistic Regression) → FastAPI + веб-интерфейс → LLM-объяснения → деплой на
+Heroku → еженедельное переобучение через GitHub Actions.
+
+- **Live:** https://message-classifier-tleukhanov-a14400d455f9.herokuapp.com/
+- **API docs:** `/docs` на том же хосте
+- 4 категории, per-category thresholds, grounded explanations
+- 39 тестов, `ruff` чистый, CI + CD
+- Обучен на английском языке; русский пока не поддерживается
+
+## Результаты
+
+| Категория | Precision | Recall | F1 | ROC-AUC |
+|---|---:|---:|---:|---:|
+| `spam` | 0.909 | 0.938 | 0.923 | 0.991 |
+| `threat` | 0.876 | 0.894 | 0.885 | 0.956 |
+| `manipulation` | 0.429 | 0.710 | 0.535 | 0.808 |
+| `abuse` | 0.756 | 0.847 | 0.799 | 0.886 |
+
+`manipulation` — экспериментальная категория: на article-disjoint holdout ROC-AUC
+падает до ≈0.67. Это честно отражено в UI и в API.
+
+## Статус
+
+MVP завершён и работает в проде. Модель `v2` загружается без обучения при старте,
+`/predict` и `/explain` проверены на живом Heroku, MLOps-цикл запускается по
+расписанию. Дальше — русский язык и расширение датасета.
 
 > **Дисклеймер:** результат модели — вероятностный статистический сигнал, а не окончательное решение. Не используйте его как единственный критерий для блокировки, удаления или юридически значимых действий с сообщениями.
 
