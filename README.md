@@ -3,7 +3,7 @@
 # message-classifier
 
 [![CI](https://github.com/Tleukhanov/message-classifier/actions/workflows/ci.yml/badge.svg)](https://github.com/Tleukhanov/message-classifier/actions/workflows/ci.yml)
-[![Live](https://img.shields.io/badge/live-demo-2EA043)](https://message-classifier-tleukhanov-a14400d455f9.herokuapp.com/)
+![Demo](https://img.shields.io/badge/demo-Heroku%20eco%20(paused)-lightgrey)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
@@ -15,8 +15,8 @@
 ML (Logistic Regression) → FastAPI + веб-интерфейс → LLM-объяснения → деплой на
 Heroku → еженедельное переобучение через GitHub Actions.
 
-- **Live:** https://message-classifier-tleukhanov-a14400d455f9.herokuapp.com/
-- **API docs:** `/docs` на том же хосте
+- **Demo:** Heroku (eco dyno, сейчас приостановлен — см. «Статус»)
+- **API docs:** `/docs` при запущенном инстансе
 - 4 категории, per-category thresholds, grounded explanations
 - 39 тестов, `ruff` чистый, CI + CD
 - Обучен на английском языке; русский пока не поддерживается
@@ -35,9 +35,11 @@ Heroku → еженедельное переобучение через GitHub A
 
 ## Статус
 
-MVP завершён и работает в проде. Модель `v2` загружается без обучения при старте,
-`/predict` и `/explain` проверены на живом Heroku, MLOps-цикл запускается по
-расписанию. Дальше — русский язык и расширение датасета.
+MVP завершён. Модель `v2` загружается без обучения при старте, `/predict` и
+`/explain` проверены локально и ранее на живом Heroku, MLOps-цикл запускается по
+расписанию. Публичный Heroku-инстанс сейчас приостановлен (eco dyno); код
+поднимается локально командой из «Быстрого старта». Дальше — русский язык и
+расширение датасета.
 
 > **Дисклеймер:** результат модели — вероятностный статистический сигнал, а не окончательное решение. Не используйте его как единственный критерий для блокировки, удаления или юридически значимых действий с сообщениями.
 
